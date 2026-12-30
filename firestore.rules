@@ -1,0 +1,281 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Core Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email_verified == true && (
+          request.auth.token.email == 'bayssahmr@gmail.com' ||
+          request.auth.token.email == 'zawaliauto1@gmail.com'
+        ))
+      );
+    }
+
+    function isValidFuel(fuel) {
+      return fuel is string && fuel in ['essence', 'diesel', 'gpl', 'hybrid', 'electric'];
+    }
+
+    function isValidTransmission(trans) {
+      return trans is string && trans in ['manual', 'automatic'];
+    }
+
+    function isValidCondition(cond) {
+      return cond is string && cond in ['excellent', 'very_good', 'good', 'needs_work'];
+    }
+
+    function isValidPhotoList(photos) {
+      return photos is list &&
+        photos.size() <= 8 &&
+        (photos.size() == 0 || (photos[0] is string && photos[0].size() <= 160000));
+    }
+
+    function isValidImportSource(src) {
+      return src is string && src in ['manual', 'sell_request', 'facebook_url', 'facebook_graph', 'csv_excel'];
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidCar(data) {
+      return data.keys().hasAll([
+          'brand', 'model', 'year', 'priceDzd', 'mileageKm', 'fuelType',
+          'transmission', 'condition', 'status', 'published', 'description',
+          'photos', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'brand', 'model', 'year', 'priceDzd', 'mileageKm', 'fuelType',
+          'transmission', 'condition', 'status', 'published', 'description',
+          'photos', 'color', 'location', 'additionalInfo', 'sourceRequestId',
+          'facebookPostUrl', 'facebookPostDate', 'publishedPhone', 'importSource',
+          'dedupeKey', 'availabilityConfirmed', 'demoListing',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.year is int && data.year >= 1960 && data.year <= 2030 &&
+        data.priceDzd is int && data.priceDzd >= 0 && data.priceDzd <= 1000000000 &&
+        data.mileageKm is int && data.mileageKm >= 0 && data.mileageKm <= 2000000 &&
+        isValidFuel(data.fuelType) &&
+        isValidTransmission(data.transmission) &&
+        isValidCondition(data.condition) &&
+        data.status is string && data.status in ['available', 'reserved', 'sold'] &&
+        data.published is bool &&
+        data.description is string && data.description.size() <= 3000 &&
+        isValidPhotoList(data.photos) &&
+        (!('color' in data) || (data.color is string && data.color.size() <= 40)) &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 80)) &&
+        (!('additionalInfo' in data) || (data.additionalInfo is string && data.additionalInfo.size() <= 1500)) &&
+        (!('sourceRequestId' in data) || (data.sourceRequestId is string && data.sourceRequestId.size() <= 128)) &&
+        (!('facebookPostUrl' in data) || (data.facebookPostUrl is string && data.facebookPostUrl.size() <= 500)) &&
+        (!('facebookPostDate' in data) || (data.facebookPostDate is string && data.facebookPostDate.size() <= 60)) &&
+        (!('publishedPhone' in data) || (data.publishedPhone is string && data.publishedPhone.size() <= 25)) &&
+        (!('importSource' in data) || isValidImportSource(data.importSource)) &&
+        (!('dedupeKey' in data) || (data.dedupeKey is string && data.dedupeKey.size() <= 200)) &&
+        (!('availabilityConfirmed' in data) || data.availabilityConfirmed is bool) &&
+        (!('demoListing' in data) || data.demoListing is bool) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSellRequest(data) {
+      return data.keys().hasAll([
+          'brand', 'model', 'year', 'askingPriceDzd',
+          'mileageKm', 'fuelType', 'transmission', 'condition', 'description',
+          'photos', 'acceptedTerms', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerName', 'ownerPhone', 'brand', 'model', 'year', 'askingPriceDzd',
+          'mileageKm', 'fuelType', 'transmission', 'condition', 'description',
+          'photos', 'acceptedTerms', 'status', 'adminNotes', 'publishedCarId',
+          'createdAt', 'updatedAt'
+        ]) &&
+        (!('ownerName' in data) || (data.ownerName is string && data.ownerName.size() <= 80)) &&
+        (!('ownerPhone' in data) || (data.ownerPhone is string && data.ownerPhone.size() <= 25)) &&
+        data.brand is string && data.brand.size() >= 1 && data.brand.size() <= 60 &&
+        data.model is string && data.model.size() >= 1 && data.model.size() <= 80 &&
+        data.year is int && data.year >= 1960 && data.year <= 2030 &&
+        data.askingPriceDzd is int && data.askingPriceDzd >= 0 && data.askingPriceDzd <= 1000000000 &&
+        data.mileageKm is int && data.mileageKm >= 0 && data.mileageKm <= 2000000 &&
+        isValidFuel(data.fuelType) &&
+        isValidTransmission(data.transmission) &&
+        isValidCondition(data.condition) &&
+        data.description is string && data.description.size() >= 5 && data.description.size() <= 3000 &&
+        isValidPhotoList(data.photos) &&
+        data.acceptedTerms is bool && data.acceptedTerms == true &&
+        data.status is string && data.status in ['pending_review', 'approved', 'rejected'] &&
+        (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 1000)) &&
+        (!('publishedCarId' in data) || (data.publishedCarId is string && data.publishedCarId.size() <= 128)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll([
+          'customerName', 'customerPhone', 'inquiryType', 'message',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'customerName', 'customerPhone', 'inquiryType', 'message',
+          'status', 'carId', 'carTitle', 'preferredDate', 'adminNotes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+        data.customerPhone is string && data.customerPhone.size() >= 8 && data.customerPhone.size() <= 25 &&
+        data.inquiryType is string && data.inquiryType in ['viewing', 'car_question', 'general'] &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 1500 &&
+        data.status is string && data.status in ['new', 'contacted', 'completed'] &&
+        (!('carId' in data) || (data.carId is string && data.carId.size() <= 128)) &&
+        (!('carTitle' in data) || (data.carTitle is string && data.carTitle.size() <= 140)) &&
+        (!('preferredDate' in data) || (data.preferredDate is string && data.preferredDate.size() <= 60)) &&
+        (!('adminNotes' in data) || (data.adminNotes is string && data.adminNotes.size() <= 1000)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'storeName', 'phoneNumber', 'whatsappNumber', 'email',
+          'facebookUrl', 'aboutDescription', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'storeName', 'phoneNumber', 'whatsappNumber', 'email',
+          'facebookUrl', 'aboutDescription', 'address', 'workingHours',
+          'logoImage', 'demoCatalogSeeded', 'updatedAt'
+        ]) &&
+        data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 80 &&
+        data.phoneNumber is string && data.phoneNumber.size() <= 25 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() <= 25 &&
+        data.email is string && data.email.size() <= 120 &&
+        data.facebookUrl is string && data.facebookUrl.size() <= 250 &&
+        data.aboutDescription is string && data.aboutDescription.size() <= 2000 &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
+        (!('workingHours' in data) || (data.workingHours is string && data.workingHours.size() <= 120)) &&
+        (!('logoImage' in data) || (data.logoImage is string && data.logoImage.size() <= 160000)) &&
+        (!('demoCatalogSeeded' in data) || data.demoCatalogSeeded is bool) &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'displayName', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'displayName', 'createdAt']) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 120 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Showroom Cars: Public reads published cars only; full CRUD for Admins only
+    match /cars/{carId} {
+      allow get: if isValidId(carId) && (existing().published == true || isAdmin());
+      allow list: if resource.data.published == true || isAdmin();
+      allow create: if isValidId(carId) && isValidCar(incoming()) && isAdmin();
+      allow update: if isValidId(carId) && isValidCar(incoming()) && isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand', 'model', 'year', 'priceDzd', 'mileageKm', 'fuelType',
+          'transmission', 'condition', 'status', 'published', 'description',
+          'photos', 'color', 'location', 'additionalInfo', 'sourceRequestId',
+          'facebookPostUrl', 'facebookPostDate', 'publishedPhone', 'importSource',
+          'dedupeKey', 'availabilityConfirmed', 'demoListing',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(carId) && isAdmin();
+    }
+
+    // 2. Customer Sell Requests: Public create as pending_review; Admin-only read/update/delete
+    match /sell_requests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(requestId) &&
+        isValidSellRequest(incoming()) &&
+        incoming().status == 'pending_review' &&
+        !('publishedCarId' in incoming()) &&
+        !('adminNotes' in incoming());
+      allow update: if isValidId(requestId) &&
+        isValidSellRequest(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        (!('ownerName' in existing()) || ('ownerName' in incoming() && incoming().ownerName == existing().ownerName)) &&
+        (!('ownerPhone' in existing()) || ('ownerPhone' in incoming() && incoming().ownerPhone == existing().ownerPhone)) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'brand', 'model', 'year', 'askingPriceDzd', 'mileageKm', 'fuelType',
+          'transmission', 'condition', 'description', 'photos', 'status',
+          'adminNotes', 'publishedCarId', 'updatedAt'
+        ]);
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // 3. Customer Inquiries & Viewing Requests: Public create as new; Admin-only read/update/delete (protects customer PII)
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        incoming().status == 'new' &&
+        !('adminNotes' in incoming()) &&
+        (!('carId' in incoming()) || incoming().carId == '' || (
+          isValidId(incoming().carId) &&
+          exists(/databases/$(database)/documents/cars/$(incoming().carId))
+        ));
+      allow update: if isValidId(inquiryId) &&
+        isValidInquiry(incoming()) &&
+        isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().customerName == existing().customerName &&
+        incoming().customerPhone == existing().customerPhone &&
+        incoming().inquiryType == existing().inquiryType &&
+        incoming().message == existing().message &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'adminNotes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // 4. Store Settings: Public get for 'main' doc; Admin-only write
+    match /store_settings/{settingId} {
+      allow get: if isValidId(settingId) && (settingId == 'main' || isAdmin());
+      allow list: if isAdmin();
+      allow create: if settingId == 'main' && isValidStoreSettings(incoming()) && isAdmin();
+      allow update: if settingId == 'main' && isValidStoreSettings(incoming()) && isAdmin() &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'phoneNumber', 'whatsappNumber', 'email',
+          'facebookUrl', 'aboutDescription', 'address', 'workingHours',
+          'logoImage', 'demoCatalogSeeded', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // 5. Admins Directory: Signed-in user can check own admin doc; only existing admins can manage
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) && isValidAdminUser(incoming()) && isAdmin();
+      allow update: if isValidId(uid) && isValidAdminUser(incoming()) && isAdmin() &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email', 'displayName']);
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+  }
+}

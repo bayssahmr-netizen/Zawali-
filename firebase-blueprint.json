@@ -1,0 +1,180 @@
+{
+  "entities": {
+    "Car": {
+      "title": "Car",
+      "description": "Showroom used car listing managed by ZAWALI AUTO admins. Supports manual listings, approved sell requests, and Facebook-imported cars with source provenance and deduplication.",
+      "type": "object",
+      "properties": {
+        "brand": { "type": "string", "description": "Vehicle manufacturer brand (e.g. Nissan, Renault, Volkswagen)" },
+        "model": { "type": "string", "description": "Vehicle model name (e.g. Sunny, Clio 4)" },
+        "year": { "type": "integer", "description": "Manufacture year (1960-2030)" },
+        "priceDzd": { "type": "integer", "description": "Asking price in Algerian Dinars (DZD)" },
+        "mileageKm": { "type": "integer", "description": "Odometer mileage in kilometers" },
+        "fuelType": { "type": "string", "enum": ["essence", "diesel", "gpl", "hybrid", "electric"] },
+        "transmission": { "type": "string", "enum": ["manual", "automatic"] },
+        "condition": { "type": "string", "enum": ["excellent", "very_good", "good", "needs_work"] },
+        "status": { "type": "string", "enum": ["available", "reserved", "sold"] },
+        "published": { "type": "boolean", "description": "Whether the car listing is visible to public customers" },
+        "description": { "type": "string", "description": "Detailed Arabic condition description" },
+        "photos": { "type": "array", "description": "Ordered list of up to 8 photo strings (base64 data URIs, HTTPS URLs, or res:// references)" },
+        "color": { "type": "string", "description": "Optional exterior color" },
+        "location": { "type": "string", "description": "Optional wilaya or city" },
+        "additionalInfo": { "type": "string", "description": "Optional extra vehicle notes (paint, engine, documents)" },
+        "sourceRequestId": { "type": "string", "description": "Optional originating sell_requests document ID" },
+        "facebookPostUrl": { "type": "string", "description": "Optional original Facebook post URL provenance" },
+        "facebookPostDate": { "type": "string", "description": "Optional original Facebook post publication date" },
+        "publishedPhone": { "type": "string", "description": "Optional phone number explicitly published in original post and approved by admin" },
+        "importSource": { "type": "string", "enum": ["manual", "sell_request", "facebook_url", "facebook_graph", "csv_excel"] },
+        "dedupeKey": { "type": "string", "description": "Optional normalized deduplication key preventing duplicate imports" },
+        "availabilityConfirmed": { "type": "boolean", "description": "Whether admin explicitly confirmed car availability" },
+        "demoListing": { "type": "boolean", "description": "Optional flag marking realistic showroom sample listings that admin can edit, convert, or delete" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "brand",
+        "model",
+        "year",
+        "priceDzd",
+        "mileageKm",
+        "fuelType",
+        "transmission",
+        "condition",
+        "status",
+        "published",
+        "description",
+        "photos",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SellRequest": {
+      "title": "SellRequest",
+      "description": "Customer submission to sell a car via ZAWALI AUTO with detailed description and up to 8 photos; enters pending_review before admin approval.",
+      "type": "object",
+      "properties": {
+        "ownerName": { "type": "string", "description": "Optional legacy owner name (admin-only read)" },
+        "ownerPhone": { "type": "string", "description": "Optional owner phone number for admin follow-up (PII, admin-only read)" },
+        "brand": { "type": "string", "description": "Vehicle brand" },
+        "model": { "type": "string", "description": "Vehicle model" },
+        "year": { "type": "integer", "description": "Manufacture year" },
+        "askingPriceDzd": { "type": "integer", "description": "Owner asking price in Algerian Dinars" },
+        "mileageKm": { "type": "integer", "description": "Odometer mileage in kilometers" },
+        "fuelType": { "type": "string", "enum": ["essence", "diesel", "gpl", "hybrid", "electric"] },
+        "transmission": { "type": "string", "enum": ["manual", "automatic"] },
+        "condition": { "type": "string", "enum": ["excellent", "very_good", "good", "needs_work"] },
+        "description": { "type": "string", "description": "Detailed vehicle description from visitor" },
+        "photos": { "type": "array", "description": "Up to 8 uploaded vehicle photos (JPG/JPEG/PNG/WEBP)" },
+        "acceptedTerms": { "type": "boolean", "description": "Must be true on submission" },
+        "status": { "type": "string", "enum": ["pending_review", "approved", "rejected"] },
+        "adminNotes": { "type": "string", "description": "Optional internal review notes by admin" },
+        "publishedCarId": { "type": "string", "description": "Optional ID of created car listing once approved" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "brand",
+        "model",
+        "year",
+        "askingPriceDzd",
+        "mileageKm",
+        "fuelType",
+        "transmission",
+        "condition",
+        "description",
+        "photos",
+        "acceptedTerms",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Customer car inquiry or viewing appointment request. Contains customer phone PII readable only by admins.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "description": "Customer name" },
+        "customerPhone": { "type": "string", "description": "Customer phone number (PII, admin-only read)" },
+        "inquiryType": { "type": "string", "enum": ["viewing", "car_question", "general"] },
+        "message": { "type": "string", "description": "Customer message or viewing note" },
+        "status": { "type": "string", "enum": ["new", "contacted", "completed"] },
+        "carId": { "type": "string", "description": "Optional referenced car document ID" },
+        "carTitle": { "type": "string", "description": "Optional car brand/model/year snapshot" },
+        "preferredDate": { "type": "string", "description": "Optional preferred viewing date/time" },
+        "adminNotes": { "type": "string", "description": "Optional admin follow-up notes" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "customerName",
+        "customerPhone",
+        "inquiryType",
+        "message",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Publicly readable, admin-editable store identity and contact configuration.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "description": "Store display name" },
+        "phoneNumber": { "type": "string", "description": "Primary showroom phone number" },
+        "whatsappNumber": { "type": "string", "description": "WhatsApp contact number" },
+        "email": { "type": "string", "description": "Official showroom email" },
+        "facebookUrl": { "type": "string", "description": "Facebook page URL" },
+        "aboutDescription": { "type": "string", "description": "Arabic About Us text" },
+        "address": { "type": "string", "description": "Optional showroom address or region" },
+        "workingHours": { "type": "string", "description": "Optional business hours" },
+        "logoImage": { "type": "string", "description": "Optional custom logo base64 data URI or URL" },
+        "demoCatalogSeeded": { "type": "boolean", "description": "Tracks whether the initial 8 demo cars have been persisted to Firestore for admin management" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "storeName",
+        "phoneNumber",
+        "whatsappNumber",
+        "email",
+        "facebookUrl",
+        "aboutDescription",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin record keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Admin email address" },
+        "displayName": { "type": "string", "description": "Admin display name" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()" }
+      },
+      "required": ["email", "displayName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/cars/{carId}": {
+      "schema": { "$ref": "#/entities/Car" },
+      "description": "Showroom cars collection; visitors read only published=true cars; admins manage full CRUD and Facebook imports."
+    },
+    "/sell_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/SellRequest" },
+      "description": "Customer car selling requests awaiting admin confirmation; visitors create pending_review only; admins read/review/approve/reject."
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/Inquiry" },
+      "description": "Customer viewing requests and inquiries; visitors create new inquiries only; admins read and update follow-up status."
+    },
+    "/store_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Showroom contact and branding configuration stored at store_settings/main."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized store administrators."
+    }
+  }
+}

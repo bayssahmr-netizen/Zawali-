@@ -1,0 +1,6 @@
+{
+  "name": "Zawali Auto",
+  "description": "معرض سيارات إلكتروني احترافي لبيع وتسويق السيارات المستعملة في الجزائر مع لوحة تحكم للإدارة",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
